@@ -1,0 +1,11 @@
+dist/
+outputs/
+*.bin
+*.syx
+*.zip
+*.o
+*.log
+*transfer*v2*txt
+*-local.html
+__pycache__/
+.DS_Store

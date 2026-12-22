@@ -1,0 +1,332 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Circuit Tracks A16 transfer v2</title>
+<style>
+body{font:16px/1.55 system-ui;max-width:710px;margin:48px auto;padding:0 20px;color:#172332;background:#f3f6f8}
+section{background:#fff;border:1px solid #cbd5df;border-radius:12px;padding:18px;margin:16px 0}
+h1,h2{line-height:1.2}h2{font-size:19px;margin:0 0 12px}
+input,button{font:inherit}button{margin:5px 10px 5px 0;padding:6px 12px}button:enabled{cursor:pointer}
+progress{width:100%}pre{white-space:pre-wrap;overflow:auto;max-height:15rem;background:#142131;color:#f2f6fa;padding:12px}
+</style>
+<h1>Circuit Tracks A16 transfer v2</h1>
+<p>Use Chrome or Edge with the Circuit Tracks connected directly by USB. Load the verified A16 file, then identify the Circuit Tracks in bootloader mode. Flashing experimental firmware can prevent normal startup. Keep power and USB connected through the reboot.</p>
+<section>
+<h2>Firmware file</h2>
+<label>A16 SysEx file <input id="image" type="file" accept=".syx"></label>
+<p id="file" role="status">Choose Tracks4486-Audio-A16-EXPERIMENTAL.syx.</p>
+</section>
+<section>
+<h2>USB connection</h2>
+<button id="identify">Identify Circuit Tracks</button>
+<button id="audioStatus">Read audio status and DSP timing</button>
+<button id="flash" disabled>Flash experimental A16</button>
+<button id="cancel" disabled>Cancel transfer</button>
+<p id="device" role="status">Connect one Circuit Tracks.</p>
+<progress id="progress" max="11498" value="0"></progress>
+<pre id="log" aria-label="Transfer log"></pre>
+<button id="save">Save transfer log</button>
+</section>
+<script id="protocol">
+const manufacturer = [0xf0,0,0x20,0x29,0];
+const identityRequest = Uint8Array.of(0xf0,0x7e,0x7f,6,1,0xf7);
+const messageCount = 11498;
+const approvedDigest = 'b8bf84d4a63eabd12f63718b026d2d62bb370c189fafcf016dc88e6bb8c6e61c';
+
+function readIdentity(data) {
+  if (data.length !== 17 || data[2] > 127 || data[16] !== 0xf7 ||
+      ![0xf0,0x7e,null,6,2,0,0x20,0x29].every((value,index) => value === null || data[index] === value) ||
+      ![1,17].includes(data[8]) || data[9] !== 0x64) return null;
+  return {bootloader:data[8]===17, marker:data[8]===1 && data[14]===0x23 && data[15]===0x56};
+}
+
+function splitImage(bytes) {
+  const messages = [];
+  let start = 0;
+  for (let i=0; i<bytes.length; i++) {
+    if (bytes[i] !== 0xf7) continue;
+    const message = bytes.subarray(start,i+1);
+    if (!manufacturer.every((value,index) => message[index] === value) ||
+        message.subarray(1,-1).some(byte => byte > 127)) throw Error('Invalid SysEx framing.');
+    messages.push(message);
+    start = i+1;
+  }
+  if (start !== bytes.length || messages.length !== messageCount) throw Error('Unexpected transfer length.');
+  for (let i=0; i<messages.length; i++) {
+    const command = i===0 ? 0x71 : i===1 ? 0x7c : i===messages.length-1 ? 0x73 : 0x72;
+    if (messages[i][5] !== command) throw Error('Unexpected update message order.');
+  }
+  return messages;
+}
+
+function decodeAudioStatus(data) {
+  const prefix = [240,125,67,66,83];
+  if ((data[5]===4 ? data.length!==37 : data[5]===5 ? data.length!==40 : data[5]===6 ? data.length!==50 : data[5]===7 ? data.length!==60 : true) ||
+      !prefix.every((byte,index)=>data[index]===byte) || data.at(-1)!==247 ||
+      data.subarray(1,-1).some(byte=>byte>127)) return null;
+  const labels = ['bound','advertised','DSP loaded','configured','stream open','failed','suspended'];
+  const active = labels.filter((_,i)=>data[6]&(1<<i));
+  const values = [8,13,18,23,28].map(index=>data.subarray(index,index+5)
+    .reduce((value,byte,shift)=>value+byte*128**shift,0));
+  const faults = {0:'none',1:'DSP overrun before read',2:'DSP overrun during read',3:'DSP read failed',
+    4:'invalid DSP ready flag',5:'invalid sample word',6:'DSP acknowledgement failed',7:'USB stream changed during DSP work',
+    8:'audio queue rejected block',9:'invalid DSP idle reply',10:'DSP command failed',11:'DSP idle timeout',12:'DSP ring full, incoming blocks dropped',13:'unsupported or unreadable DSP arithmetic mode',
+    32:'endpoint open failed',33:'endpoint close failed',34:'FIFO flush failed',35:'FIFO allocation failed',
+    36:'USB packet submit failed',37:'no packet available',38:'endpoint stop timeout',39:'endpoint cancel failed',
+    40:'endpoint idle check failed',41:'USB bus reset',42:'USB session ended',43:'USB control transfer failed'};
+  const lines=[active.join(', '), 'DSP blocks, USB submissions, service errors, discards, queued frames: '+values.join(', ')];
+  if (data[5]>=5) for (const [i,label] of ['First failure','First DSP failure','First USB failure'].entries())
+    lines.push(label+': '+(faults[data[36+i]]??('unknown code '+data[36+i])));
+  if (data[5]>=6) {
+    const metric = index => data.subarray(index,index+5).reduce((value,byte,shift)=>value+byte*128**shift,0);
+    lines.push('Silence frames added after priming: '+metric(39));
+    lines.push('Longest measured DSP service gap: '+metric(44)+' ms');
+    if (data[5]>=7) {
+      const capture=metric(49), stock=metric(54), outside=metric(44)-capture-stock;
+      lines.push('Longest gap breakdown in ms (capture, stock worker, outside worker): '+
+        [capture,stock,outside].join(', '));
+    }
+  }
+  return lines.join('\n');
+}
+
+function blockRequest(data) {
+  if (data.length === 10 && data.subarray(6,9).every(byte => byte < 128))
+    return data[6] + data[7]*128 + data[8]*16384;
+  if (data.length === 15 && data.subarray(11,14).every(byte => byte < 16))
+    return data[13] + data[12]*16 + data[11]*256;
+  return null;
+}
+
+class FirmwareTransfer {
+  constructor(messages, {send, progress, log, wait, complete}) {
+    this.messages=messages; this.send=send; this.progress=progress;
+    this.log=log; this.wait=wait; this.complete=complete;
+    this.next=0; this.last=null; this.active=true;
+  }
+  start() {
+    this.wait(25000);
+    this.push();
+    this.push();
+  }
+  push() {
+    this.send(this.messages[this.next++]);
+    this.progress(this.next);
+  }
+  stop(reason) {
+    if (!this.active) return;
+    this.active=false;
+    this.complete(reason+' Sent '+this.next+' of '+this.messages.length+' messages.');
+  }
+  receive(data) {
+    if (!this.active || data[data.length-1] !== 0xf7 ||
+        !manufacturer.every((value,index) => data[index] === value)) return;
+    if (data[5]===0x72) {
+      const block = blockRequest(data);
+      if (block===null || this.next===this.messages.length) return;
+      // Bootloader counters can restart at zero independently of this file cursor.
+      // Follow valid requests without rewinding or reordering the file.
+      if (block!==0 && this.last!==null && block<=this.last) return;
+      if (block===0 || this.last===null || this.next%1024===0)
+        this.log('Block request '+block+' ('+data.length+' bytes); '+this.next+' of '+this.messages.length+' messages sent.');
+      this.last=block;
+      this.push();
+      this.wait(this.next===this.messages.length ? 30000 : 10000);
+    } else if (data[5]===0x73 && data.length===10) {
+      const status = data[6];
+      this.log('Device status '+status+'.');
+      if (status===127) this.stop(this.next===this.messages.length ?
+        'Device reported success. Wait for reboot, then identify again to verify the A16 marker.' :
+        'Device reported success before the complete file was sent. Installation is unverified.');
+      else if (status===0 || status===125) this.wait(30000);
+      else if (status===1) this.stop('Device requested physical confirmation unexpectedly. Check bootloader mode.');
+      else if ([16,17,124,126].includes(status)) this.stop({
+        16:'Device cancelled the update.',17:'Device confirmation timed out.',
+        124:'Device rejected the image composition.',126:'Device reported a checksum failure.'
+      }[status]);
+    }
+  }
+}
+</script>
+<script>
+const get = id => document.getElementById(id);
+const ui = Object.fromEntries(['image','file','identify','audioStatus','flash','cancel','device','progress','log','save'].map(id=>[id,get(id)]));
+let messages, midi, verifiedBoot, transfer, input, output, handler, timeout, fileVersion=0;
+function log(text) {
+  ui.log.textContent += new Date().toISOString()+' '+text+'\n';
+  ui.log.scrollTop=ui.log.scrollHeight;
+}
+function controls() {
+  ui.flash.disabled=!(messages&&verifiedBoot&&!transfer);
+  ui.cancel.disabled=!transfer;
+  ui.identify.disabled=!!transfer;
+  ui.audioStatus.disabled=!!transfer;
+  ui.image.disabled=!!transfer;
+}
+function format(data) {return Array.from(data, byte=>byte.toString(16).padStart(2,'0')).join(' ').toUpperCase();}
+async function closePorts() {
+  const previousInput=input,previousOutput=output;
+  if (handler&&input) input.removeEventListener('midimessage',handler);
+  input=output=handler=null;
+  await Promise.allSettled([previousInput?.close(),previousOutput?.close()]);
+}
+ui.image.onchange=async () => {
+  const version=++fileVersion;
+  const file=ui.image.files[0];
+  messages=null; controls();
+  if (!file) {ui.file.textContent='Choose the verified A16 file.';return;}
+  try {
+    if(file.size!==505869) throw Error('Unexpected file size.');
+    const bytes=new Uint8Array(await file.arrayBuffer());
+    if (Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)), byte=>byte.toString(16).padStart(2,'0')).join('')!==approvedDigest)
+      throw Error('File does not match the verified A16 build.');
+    const parsed=splitImage(bytes);
+    if (version!==fileVersion) return;
+    messages=parsed;
+    ui.file.textContent='A16 verified. 11,498 messages.';
+  } catch(error) {if(version===fileVersion)ui.file.textContent=error.message;}
+  controls();
+};
+async function identify() {
+  if (!navigator.requestMIDIAccess) throw Error('Open this page in Chrome or Edge with Web MIDI support.');
+  if (!midi) {
+    midi=await navigator.requestMIDIAccess({sysex:true});
+    midi.onstatechange=() => {
+      if (!input || !output || (input.state==='connected'&&output.state==='connected')) return;
+      verifiedBoot=false;
+      if (transfer) transfer.stop('MIDI port disconnected. Check USB and device mode.');
+      controls();
+    };
+  }
+  await closePorts();
+  const tracks = port=>port.state==='connected'&&/circuit (tracks|trk (?:a[789]|1[0-6]))/i.test(port.name);
+  const inputs=[...midi.inputs.values()].filter(tracks);
+  const outputs=[...midi.outputs.values()].filter(tracks);
+  if(inputs.length!==1||outputs.length!==1) throw Error('Expected one Circuit Tracks MIDI input and output.');
+  [input]=inputs;[output]=outputs;
+  await Promise.all([input.open(),output.open()]);
+  return new Promise((resolve,reject)=>{
+    const identifyTimeout=setTimeout(()=>{
+      input?.removeEventListener('midimessage',handler);
+      handler=null;
+      reject(Error('No Circuit Tracks identity reply.'));
+    },2500);
+    handler=event=>{
+      const identity=readIdentity(event.data);
+      if(!identity) return;
+      log('Identity '+format(event.data));
+      clearTimeout(identifyTimeout);
+      input.removeEventListener('midimessage',handler);handler=null;
+      resolve(identity);
+    };
+    input.addEventListener('midimessage',handler);
+    try {output.send(identityRequest);}
+    catch(error){clearTimeout(identifyTimeout);input.removeEventListener('midimessage',handler);handler=null;reject(error);}
+  });
+}
+ui.identify.onclick=async () => {
+  ui.identify.disabled=true;verifiedBoot=false;controls();ui.identify.disabled=true;
+  try {
+    const identity=await identify();
+    verifiedBoot=identity.bootloader;
+    ui.device.textContent=identity.bootloader?'Circuit Tracks bootloader verified.':
+      identity.marker?'A16 marker verified in normal mode.':'Circuit Tracks is running. A16 marker absent.';
+  } catch(error) {ui.device.textContent=error.message;await closePorts();}
+  controls();
+};
+function decodeTiming(data) {
+  if (data.length!==49 || ![240,125,67,66,85,1].every((byte,i)=>byte===data[i]) ||
+      data[6]>2 || data[7]>5 || data[48]!==247 || data.subarray(1,48).some(byte=>byte>127) ||
+      [12,17,22,27,32,37,42,47].some(i=>data[i]>15)) return null;
+  const values=Array.from({length:8},(_,i)=>data.subarray(8+5*i,13+5*i)
+    .reduce((value,byte,shift)=>value+byte*128**shift,0));
+  const [blocks,minimum,maximum,low,high,clockCycles,clockMs,cr2]=values;
+  const mode=['waiting for capture','stock SPI fallback','experimental bounded SPI'][data[6]];
+  const fault=['none','DWT counter disabled','SPI configuration mismatch','SPI or stock DMA gate not idle',
+    'SPI exchange failed','SPI idle wait failed'][data[7]];
+  const lines=[`DSP reader: ${mode}. First timing fault: ${fault}. SPI CR2: 0x${cr2.toString(16)}.`,
+    `Timed DSP blocks: ${blocks}.`];
+  if (blocks && data[7]!==1) {
+    const mean=Number((BigInt(high)<<32n)+BigInt(low))/blocks;
+    lines.push(`DSP block cycles (min, mean, max): ${minimum}, ${mean.toFixed(1)}, ${maximum}.`);
+    if (clockMs && clockCycles)
+      lines.push('DSP block time in µs (min, mean, max): '+[minimum,mean,maximum]
+        .map(cycles=>(cycles*clockMs*1000/clockCycles).toFixed(1)).join(', ')+'.');
+  }
+  return lines.join('\n');
+}
+
+function readDiagnostic(command,decode,label) {
+  return new Promise((resolve,reject)=>{
+    const port=input;
+    const timer=setTimeout(()=>{
+      port.removeEventListener('midimessage',onReply);
+      reject(Error('No '+label.toLowerCase()+' reply.'));
+    },2500);
+    function cleanup() {
+      clearTimeout(timer);
+      port.removeEventListener('midimessage',onReply);
+    }
+    function onReply(event) {
+      const decoded=decode(event.data);
+      if (!decoded) return;
+      cleanup();
+      log(label+' reply '+format(event.data));
+      resolve(decoded);
+    }
+    port.addEventListener('midimessage',onReply);
+    try {output.send([240,125,67,65,command,247]);}
+    catch(error){cleanup();reject(error);}
+  });
+}
+
+ui.audioStatus.onclick=async () => {
+  if (transfer) return;
+  verifiedBoot=false;
+  controls();
+  ui.audioStatus.disabled=ui.identify.disabled=true;
+  try {
+    const identity=await identify();
+    if(identity.bootloader) throw Error('Audio status requires normal mode.');
+    log(await readDiagnostic(83,decodeAudioStatus,'Audio status'));
+    if (identity.marker) log(await readDiagnostic(85,decodeTiming,'DSP timing'));
+    ui.device.textContent='Audio status recorded in the log.';
+  } catch(error){ui.device.textContent=error.message;log(error.message);}
+  finally {await closePorts();controls();}
+};
+
+ui.flash.onclick=async () => {
+  if (!(messages&&verifiedBoot&&!transfer)) return;
+  if (!confirm('Flash experimental A16 to this Circuit Tracks? It may fail to start. Keep power and USB connected.')) return;
+  verifiedBoot=false;controls();ui.identify.disabled=ui.audioStatus.disabled=true;ui.image.disabled=true;
+  try {
+    if (!(await identify()).bootloader) throw Error('The device did not identify as the bootloader.');
+    const transferImage=messages;
+    ui.progress.value=0;
+    transfer=new FirmwareTransfer(transferImage,{
+      send:message=>output.send(message),
+      progress:sent=>{ui.progress.value=sent;ui.device.textContent='Sent '+sent+' of '+transferImage.length+' messages.';},
+      log,
+      wait:ms=>{clearTimeout(timeout);timeout=setTimeout(()=>transfer?.stop('Timed out waiting for the device. The result is unverified.'),ms);},
+      complete:reason=>{clearTimeout(timeout);transfer=null;ui.device.textContent=reason;log(reason);void closePorts();controls();}
+    });
+    handler=event=>{try{transfer?.receive(event.data);}catch(error){transfer?.stop(error.message);}};
+    input.addEventListener('midimessage',handler);
+    log('Sending verified A16; waiting for device block requests.');
+    controls();
+    transfer.start();
+  } catch(error) {
+    if (transfer) transfer.stop(error.message);
+    else {ui.device.textContent=error.message;await closePorts();controls();}
+  }
+};
+ui.cancel.onclick=()=>{if(confirm('Stop sending blocks? Leave power connected and check the device status.'))transfer?.stop('Stopped sending by request. Device state is unverified.');};
+ui.save.onclick=()=>{
+  const url=URL.createObjectURL(new Blob([ui.log.textContent],{type:'text/plain'}));
+  const a=document.createElement('a');a.href=url;a.download='Tracks4486-A16-transfer-v2-log.txt';a.click();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+window.addEventListener('beforeunload',event=>{if(transfer){event.preventDefault();event.returnValue='';}});
+</script>
+</html>
