@@ -1,30 +1,25 @@
 # Circuit Audio Hacks
 
-Record the **Novation Circuit Tracks** stereo mix over the same USB cable you use for MIDI. The A36 firmware adds a **48 kHz, 16-bit stereo input** called `Circuit Trk 36` to your recording software. It captures the full mix. Individual stems and audio playback from the computer are unsupported.
+Record your Novation Circuit Tracks stereo mix over USB at **48 kHz, 16-bit**. MIDI stays available on the same cable. Version **1.0.0-rc.1** supports recording the full mix only. Computer playback and individual stems are unsupported.
 
-**1.0 development preview · A36**  
-This is an unofficial, source-only project. You build the update locally from your own copy of Circuit Tracks firmware **1.2.1, build 4486**. Other Circuit models and firmware versions are unsupported.
+## Install in Chrome or Edge
+
+[Open the installer on GitHub](https://github.com/neonfire42/CIRCUIT-AUDIO-HACKS/blob/main/Circuit-Tracks-USB-Audio.html), click **Download raw file** and open the saved HTML file. No terminal, compiler or source download is needed.
+
+You’ll need your original Novation Circuit Tracks **1.2.1 build 4486** firmware file (.syx). The installer verifies the file, applies the patch locally and checks the result before enabling installation. No Novation firmware is supplied.
 
 > [!WARNING]
-> Experimental firmware can prevent startup or cause data loss. Back up your projects, packs and samples, and have a stock recovery plan before flashing. Recovery from every failure has not been verified.
+> This unofficial update may prevent startup or cause data loss. Back up projects, packs and samples first. Have a stock recovery plan ready. Recovery is not guaranteed.
 
-## Get started
+1. Select the original firmware in the installer.
+2. Close MIDI apps and connect one Circuit Tracks directly by USB. With power off, hold **Scales + Preset + Note** while powering on.
+3. Click **Identify Circuit Tracks**, allow MIDI access and click **Install**. Press Play when prompted. Leave USB and power connected through reboot.
+4. Wait for verification. In your recording app, choose **Circuit Trk** and record in stereo at 48 kHz.
 
-1. [Open the A36 build and installation guide](usb-audio/README.md). The audio project lives in the [usb-audio directory](usb-audio/).
-2. Run the offline checks and build with `--build A36`. Omitting that option selects the older A33 reference.
-3. Use the matching transfer page and SysEx file generated in `usb-audio/dist/A36/`. The inherited Circuit Hacks installers target other builds.
-4. After the installer verifies A36, select `Circuit Trk 36` in your recording app and record in stereo at 48 kHz.
+If verification times out, click Identify again after reboot. Save the log if verification still fails. Do not restart an active transfer. For stock recovery, use Novation Components if the device is recognized.
 
-## A36 test results
+## Testing and credits
 
-On one Circuit Tracks and one Mac, the device reported about **51 minutes of audio capture** with no inserted silence after priming, discarded blocks, service errors or observed DSP ring overflows.
+On one Mac and Circuit Tracks, the firmware reported about 51 minutes of capture with zero inserted silence after priming. Timing may vary with workload. The single-file installer has passed offline image comparison. Its hardware transfer still needs verification.
 
-During roughly five minutes of sequencer playback at 120 BPM, the MIDI clock averaged **120.02 BPM**. It stayed within 1 BPM of target in **288 of 294** two-beat windows. The six exceptions were the first window of each run.
-
-These measurements describe MIDI arrival timing and firmware counters. Recorded beat spacing, repeated macro sweeps and stock recovery still need testing.
-
-[See measurements, build hashes and the 1.0 test plan](usb-audio/RELEASE.md)
-
-## Credits
-
-This fork builds on [Ghillermo’s Circuit Hacks](https://github.com/Ghillermo/CIRCUIT-HACKS-RC) and its contributors’ work. The [firmware tooling license](usb-audio/work/a17/ch_tools/LICENSE) is included. Circuit Audio Hacks is independent of Novation.
+Thanks to Ghillermo and Circuit Hacks for the firmware tools. Independent of Novation. [Developer documentation](usb-audio/DEVELOPMENT.md)

@@ -1,6 +1,6 @@
 # 1.0 release preparation
 
-Draft only. No stable tag or public firmware distribution is planned until timing and recovery have been evaluated. The proposed distribution is source only.
+Draft only. No stable tag or public firmware distribution is planned until timing and recovery have been evaluated. The browser installer applies a local patch to user-supplied firmware.
 
 ## Timing evidence
 
@@ -23,12 +23,16 @@ A36 retains A33 scheduling. The ARM code reads each 43-word block in a single ro
 
 The device reported 4,588,963 blocks of 32 stereo frames, equivalent to about 51 minutes of capture at 48 kHz. About five minutes of transport playback were measured. The log does not prove uninterrupted playback, physical knob activity or audible quality. Keep A36 as the leading candidate pending the tests below.
 
-## Reference SysEx SHA-256
+## Historical SysEx SHA-256 (numbered USB names)
 
 - A33  9374adf1714bed1ae2f68d4518c99e934d5d501ce52396694ad820430470089a
 - A34  2642de0eacd0a21f3addfea31c5340221ecc8fdcecd4e5dc52facd4aa3eca00f
 - A35  dec1b4711fe8dfc2c6efe9c5a0c8c15129c721ee5d749655fcc54a780fdf96d3
 - A36  861e1383f44f903a483d0924abbeb083b30df7fa51884651dff0e16c408f1dd8
+
+## Current installer
+
+The A36 build with USB name `Circuit Trk` has SysEx SHA-256 `59bcde8306fb07d209f7bc774e621b7b7b8bf40affbc8adef093a6601d1f66d5`. Only the product name changed in the decoded image. Hardware testing of the renamed build is pending.
 
 ## Before tagging 1.0
 

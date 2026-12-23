@@ -159,7 +159,7 @@ def assemble_verified(*,low_overhead=False,spi_diagnostic=False,fence_recheck=Fa
         assert image[0x1c8:0x1ee] != stock[0x1c8:0x1ee]
     image[0xee2f]=0x40+int(str(revision),16)
     assert image[0x15a54:0x15a63]==b'Circuit Tracks\0'
-    image[0x15a54:0x15a63]=f'Circuit Trk {revision}\0'.encode()
+    image[0x15a54:0x15a63]=b'Circuit Trk'.ljust(15, b'\0')
     struct.pack_into('<I',image,symbols['state_binding']-APP,REGION_BASE)
     if progress_timeout:
         packet=ct_fw.encode(bytes(image))

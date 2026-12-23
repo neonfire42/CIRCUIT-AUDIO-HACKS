@@ -145,7 +145,7 @@ def transfer_page(digest,size,count,revision,burst_probe=False):
         page=page.replace("complete:reason=>{clearTimeout(timeout);transfer=null;ui.device.textContent=reason;log(reason);void closePorts();controls();}", "complete:reason=>void finish32(reason,transferImage.length)")
         page=page.replace(f"Wait for reboot, then identify again to verify the A{revision} marker.",f"Waiting for automatic A{revision} verification.")
         assert 'finish32(reason,transferImage.length)' in page
-    return page
+    return page.replace('(tracks|trk ', '(tracks|trk|trk ')
 
 
 def main():
@@ -207,7 +207,7 @@ def main():
     messages=packet.count(247)
     page=transfer_page(digest,len(packet),messages,revision,opts.burst_probe)
     manifest=dict(file=firmware,sysex_sha256=digest,sysex_messages=messages,sysex_bytes=len(packet),
-                  application_sha256=sha256(image).hexdigest(),usb_product_name=f'Circuit Trk {revision}',
+                  application_sha256=sha256(image).hexdigest(),usb_product_name='Circuit Trk',
                   usb_capture='48 kHz stereo PCM16',identity_reply=f'F0 7E 00 06 02 00 20 29 01 64 00 00 01 01 23 {0x40+int(str(revision),16):02X} F7',
                   health_query='F0 7D 43 41 56 F7',hardware_verified=False)
     if opts.check_only or opts.burst_probe:
