@@ -23,3 +23,7 @@ If verification times out, click Identify again after reboot. Save the log if ve
 On one Mac and Circuit Tracks, the firmware reported about 51 minutes of capture with zero inserted silence after priming. Timing may vary with workload. The single-file installer has passed offline image comparison. Its hardware transfer still needs verification.
 
 Thanks to Ghillermo and Circuit Hacks for the firmware tools. Independent of Novation. [Developer documentation](usb-audio/DEVELOPMENT.md)
+
+## License
+
+The original USB audio code, patches, installer and documentation by neonfire42 are available under the [MIT License](LICENSE). Ghillermo’s upstream notices are preserved. Novation firmware and third-party components retain their own terms.
