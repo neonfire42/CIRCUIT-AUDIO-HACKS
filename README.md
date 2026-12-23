@@ -11,7 +11,7 @@ You’ll need your original Novation Circuit Tracks **1.2.1 build 4486** firmwar
 > [!WARNING]
 > This unofficial update may prevent startup or cause data loss. Back up projects, packs and samples first. Have a stock recovery plan ready. Recovery is not guaranteed.
 
-1. Select the original firmware in the installer.
+1. Download [circuittracks-firmware-4486.syx](https://components.novationmusic.com/api/v2/firmwares/168/file) from Novation and select it in the installer. The [full firmware list](https://components.novationmusic.com/api/v2/firmwares) uses the product name `circuit-tracks`.
 2. Close MIDI apps and connect one Circuit Tracks directly by USB. With power off, hold **Scales + Preset + Note** while powering on.
 3. Click **Identify Circuit Tracks**, allow MIDI access and click **Install**. Press Play when prompted. Leave USB and power connected through reboot.
 4. Wait for verification. In your recording app, choose **Circuit Trk** and record in stereo at 48 kHz.

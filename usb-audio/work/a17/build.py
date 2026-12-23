@@ -14,7 +14,7 @@ def transfer_page(digest,size,count,revision,burst_probe=False):
     a16=ROOT/'template'
     baseline=json.loads((a16/'build.json').read_text())
     page=(a16/'Tracks4486-A16-Transfer.html').read_text()
-    marker=0x40+int(str(revision),16)
+    marker=(0x78 if revision==36 else 0x40+int(str(revision),16))
     port_versions="1[0-9]|2[01]" if revision>=21 else "1[0-9]|20" if revision==20 else f"1[0-{revision-10}]"
     for old,new in (
         ('A16',f'A{revision}'),('0x56};',f'0x{marker:x}}};'),('1[0-6]',port_versions),
@@ -208,7 +208,7 @@ def main():
     page=transfer_page(digest,len(packet),messages,revision,opts.burst_probe)
     manifest=dict(file=firmware,sysex_sha256=digest,sysex_messages=messages,sysex_bytes=len(packet),
                   application_sha256=sha256(image).hexdigest(),usb_product_name='Circuit Trk',
-                  usb_capture='48 kHz stereo PCM16',identity_reply=f'F0 7E 00 06 02 00 20 29 01 64 00 00 01 01 23 {0x40+int(str(revision),16):02X} F7',
+                  usb_capture='48 kHz stereo PCM16',identity_reply=f'F0 7E 00 06 02 00 20 29 01 64 00 00 01 01 23 {(0x78 if revision==36 else 0x40+int(str(revision),16)):02X} F7',
                   health_query='F0 7D 43 41 56 F7',hardware_verified=False)
     if opts.check_only or opts.burst_probe:
         import re, subprocess
@@ -230,8 +230,8 @@ assert.strictEqual(readIdentity(id).bootloader,true);
         subprocess.run(['node','-e',scripts[0]+test,manifest['identity_reply']],input=packet,check=True)
         print('Installer checks passed in memory.')
         if opts.check_only:return
-        assert image[0x1e8:0x1ee]==f'UA{revision:04d}'.encode() and 'Burst comparison:' in page
-        manifest.update(burst_probe=True,version_marker=f'UA{revision:04d}',continuous_burst=opts.stream_burst,catchup=opts.catchup,lean=opts.lean,yielding=opts.yielding,short_reply=opts.short_reply,direct36=opts.direct36,margin35=opts.margin35,reserve34=opts.reserve34,priority33=opts.priority33,yield32=opts.yield32,ready31=opts.ready31,paced=opts.paced,guarded=opts.guarded,fifo=opts.fifo,split=opts.split)
+        assert image[0x1e8:0x1ee]==f'UA{38 if revision==36 else revision:04d}'.encode() and 'Burst comparison:' in page
+        manifest.update(burst_probe=True,version_marker=f'UA{38 if revision==36 else revision:04d}',continuous_burst=opts.stream_burst,catchup=opts.catchup,lean=opts.lean,yielding=opts.yielding,short_reply=opts.short_reply,direct36=opts.direct36,margin35=opts.margin35,reserve34=opts.reserve34,priority33=opts.priority33,yield32=opts.yield32,ready31=opts.ready31,paced=opts.paced,guarded=opts.guarded,fifo=opts.fifo,split=opts.split)
     output.mkdir(exist_ok=True)
     with TemporaryDirectory(dir=output) as scratch:
         scratch=Path(scratch)

@@ -32,7 +32,7 @@ The device reported 4,588,963 blocks of 32 stereo frames, equivalent to about 51
 
 ## Current installer
 
-The A36 build with USB name `Circuit Trk` has SysEx SHA-256 `59bcde8306fb07d209f7bc774e621b7b7b8bf40affbc8adef093a6601d1f66d5`. Only the product name changed in the decoded image. Hardware testing of the renamed build is pending.
+The A36 build with USB name `Circuit Trk` has SysEx SHA-256 `6fd4b321082989035d6f4edcc16c05d62a9ff38406316c0f8a2ccac9cf7435c5`. The USB product name and firmware identifiers changed. The new name was confirmed on hardware using a private installer.
 
 ## Before tagging 1.0
 

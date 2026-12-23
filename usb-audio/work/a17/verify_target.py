@@ -154,10 +154,10 @@ def assemble_verified(*,low_overhead=False,spi_diagnostic=False,fence_recheck=Fa
         # version block. Reserve its last six bytes for unique audio builds.
         if image[0x1e8:0x1ee] != bytes(6):
             raise ValueError("Unexpected stock version marker")
-        marker=f'UA{revision:04d}'.encode('ascii')
+        marker=f'UA{38 if revision==36 else revision:04d}'.encode('ascii')
         image[0x1e8:0x1ee]=expected_header[0x1e8:0x1ee]=marker
         assert image[0x1c8:0x1ee] != stock[0x1c8:0x1ee]
-    image[0xee2f]=0x40+int(str(revision),16)
+    image[0xee2f]=(0x78 if revision==36 else 0x40+int(str(revision),16))
     assert image[0x15a54:0x15a63]==b'Circuit Tracks\0'
     image[0x15a54:0x15a63]=b'Circuit Trk'.ljust(15, b'\0')
     struct.pack_into('<I',image,symbols['state_binding']-APP,REGION_BASE)
