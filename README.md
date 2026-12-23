@@ -1,6 +1,6 @@
 # Circuit Audio Hacks
 
-Record your Novation Circuit Tracks stereo mix over USB at **48 kHz, 16-bit**. MIDI stays available on the same cable. Version **1.0.0-rc.1** supports recording the full mix only. Computer playback and individual stems are unsupported.
+Record your Novation Circuit Tracks stereo mix over USB at **48 kHz, 16-bit**. MIDI stays available on the same cable. Version **1.0.0-rc.2** supports recording the full mix only. Computer playback and individual stems are unsupported.
 
 ## Install in Chrome or Edge
 

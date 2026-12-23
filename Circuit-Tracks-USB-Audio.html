@@ -2,7 +2,7 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Circuit Tracks USB Audio 1.0.0-rc.1</title>
+<title>Circuit Tracks USB Audio 1.0.0-rc.2</title>
 <style>
 body{font:16px/1.55 system-ui;max-width:710px;margin:48px auto;padding:0 20px;color:#172332;background:#f3f6f8}
 section{background:#fff;border:1px solid #cbd5df;border-radius:12px;padding:18px;margin:16px 0}
@@ -11,7 +11,7 @@ input,button{font:inherit}button{margin:5px 10px 5px 0;padding:6px 12px}button:e
 progress{width:100%}pre{white-space:pre-wrap;overflow:auto;max-height:15rem;background:#142131;color:#f2f6fa;padding:12px}
 </style>
 <h1>Circuit Tracks USB Audio</h1>
-<p><strong>1.0.0-rc.1</strong> · Stereo recording · 48 kHz / 16-bit</p>
+<p><strong>1.0.0-rc.2</strong> · Stereo recording · 48 kHz / 16-bit</p>
 <p>Open this file in Chrome or Edge. This unofficial update can prevent startup or cause data loss. Back up your projects, packs and samples and have a stock recovery method ready.</p>
 <section>
 <h2>1. Download the official firmware</h2>
@@ -27,7 +27,7 @@ progress{width:100%}pre{white-space:pre-wrap;overflow:auto;max-height:15rem;back
 <p>Click Install once. Press Play when prompted. Keep power and USB connected until reboot and verification finish.</p>
 <button id="identify">Identify Circuit Tracks</button>
 <button id="audioStatus">Read audio status and DSP timing</button>
-<button id="flash" disabled>Install USB Audio 1.0.0-rc.1</button>
+<button id="flash" disabled>Install USB Audio 1.0.0-rc.2</button>
 <button id="cancel" disabled>Cancel transfer</button>
 <p id="device" role="status">Connect one Circuit Tracks.</p>
 <progress id="progress" max="11787" value="0"></progress>
@@ -179,7 +179,7 @@ class FirmwareTransfer {
       const status = data[6];
       this.log('Device status '+status+'.');
       if (status===127) this.stop(this.next===this.messages.length ?
-        'Device reported success. Waiting for automatic USB Audio 1.0.0-rc.1 verification.' :
+        'Device reported success. Waiting for automatic USB Audio 1.0.0-rc.2 verification.' :
         'Device reported success before the complete file was sent. Installation is unverified.');
       else if (status===0 || status===125) this.wait(30000);
       else if (status===1) this.stop('Device requested physical confirmation unexpectedly. Check bootloader mode.');
@@ -212,7 +212,7 @@ async function finish32(reason,count){
  try {
    await closePorts();
    if(!reconnecting)return;
-   ui.device.textContent='Transfer complete. Waiting for USB Audio 1.0.0-rc.1 to reboot.';
+   ui.device.textContent='Transfer complete. Waiting for USB Audio 1.0.0-rc.2 to reboot.';
    for(let attempt=0;attempt<30;attempt++){
      await new Promise(resolve=>setTimeout(resolve,1000));
      if(![...midi.inputs.values()].some(p=>p.state==='connected'&&/circuit (tracks|trk|trk 36)\b/i.test(p.name)))continue;
@@ -220,7 +220,7 @@ async function finish32(reason,count){
        const identity=await identify();
        if(identity.marker&&!identity.bootloader){
          watchClock(input);
-         ui.device.textContent='USB Audio 1.0.0-rc.1 verified. Clock monitoring active.';
+         ui.device.textContent='USB Audio 1.0.0-rc.2 verified. Clock monitoring active.';
          log(ui.device.textContent);
          return;
        }
@@ -231,7 +231,7 @@ async function finish32(reason,count){
        await closePorts();
      }
    }
-   ui.device.textContent='Transfer complete. USB Audio 1.0.0-rc.1 unverified. Click Identify Circuit Tracks after reboot.';
+   ui.device.textContent='Transfer complete. USB Audio 1.0.0-rc.2 unverified. Click Identify Circuit Tracks after reboot.';
    log(ui.device.textContent);
  }finally{reconnecting=false;controls();}
 }
@@ -305,11 +305,11 @@ ui.image.onchange=async () => {
     if(file.size!==432961) throw Error('Select the original Circuit Tracks 1.2.1 build 4486 .syx file.');
     const bytes=await prepare(new Uint8Array(await file.arrayBuffer()));
     if (Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',bytes)), byte=>byte.toString(16).padStart(2,'0')).join('')!==approvedDigest)
-      throw Error('File does not match the verified USB Audio 1.0.0-rc.1 build.');
+      throw Error('File does not match the verified USB Audio 1.0.0-rc.2 build.');
     const parsed=splitImage(bytes);
     if (version!==fileVersion) return;
     messages=parsed;
-    ui.file.textContent='USB Audio 1.0.0-rc.1 verified. 11,787 messages.';
+    ui.file.textContent='USB Audio 1.0.0-rc.2 verified. 11,787 messages.';
   } catch(error) {if(version===fileVersion)ui.file.textContent=error.message;}
   controls();
 };
@@ -359,7 +359,7 @@ ui.identify.onclick=async () => {
     verifiedBoot=identity.bootloader;
     if(identity.marker) watchClock(input);
     ui.device.textContent=identity.bootloader?'Circuit Tracks bootloader verified.':
-      identity.marker?'USB Audio 1.0.0-rc.1 marker verified in normal mode.':'Circuit Tracks is running. USB Audio 1.0.0-rc.1 marker absent.';
+      identity.marker?'USB Audio 1.0.0-rc.2 marker verified in normal mode.':'Circuit Tracks is running. USB Audio 1.0.0-rc.2 marker absent.';
   } catch(error) {ui.device.textContent=error.message;await closePorts();}
   controls();
 };
@@ -461,7 +461,7 @@ ui.audioStatus.onclick=async () => {
 
 ui.flash.onclick=async () => {
   if (!(messages&&verifiedBoot&&!transfer&&!reconnecting)) return;
-  if (!confirm('Install USB Audio 1.0.0-rc.1 to this Circuit Tracks? It may fail to start. Keep power and USB connected.')) return;
+  if (!confirm('Install USB Audio 1.0.0-rc.2 to this Circuit Tracks? It may fail to start. Keep power and USB connected.')) return;
   verifiedBoot=false;controls();ui.identify.disabled=ui.audioStatus.disabled=true;ui.image.disabled=true;
   try {
     if (!(await identify()).bootloader) throw Error('The device did not identify as the bootloader.');
@@ -476,7 +476,7 @@ ui.flash.onclick=async () => {
     });
     handler=event=>{try{transfer?.receive(event.data);}catch(error){transfer?.stop(error.message);}};
     input.addEventListener('midimessage',handler);
-    log('Sending verified USB Audio 1.0.0-rc.1; waiting for device block requests.');
+    log('Sending verified USB Audio 1.0.0-rc.2; waiting for device block requests.');
     controls();
     transfer.start();
   } catch(error) {
