@@ -1,0 +1,16 @@
+#!/bin/sh
+set -eu
+cd "$(dirname "$0")"
+dir=$(mktemp -d)
+trap 'rm -rf "$dir"' EXIT
+for n in 2 8; do
+ clang -std=c11 -O2 -Wall -Wextra -Werror -DCAP=$n control_test.c -o "$dir/t"
+ "$dir/t"
+ clang -target arm-none-eabi -mcpu=cortex-m7 -mthumb -ffreestanding -Os -DCAP=$n -c stream_control.c -o "$dir/c$n.o"
+ clang -fsanitize=address,undefined -O1 -Wall -Wextra -Werror -DCAP=$n board_test.c -o "$dir/b"
+ "$dir/b"
+ clang -target arm-none-eabi -mcpu=cortex-m7 -mthumb -ffreestanding -Os -DTARGET_4486 -DCAP=$n -c board.c -o "$dir/board$n.o"
+ clang -fsanitize=address,undefined -O1 -Wall -Wextra -Werror -DCAP=$n irq_test.c -o "$dir/irq"
+ "$dir/irq"
+ clang -target arm-none-eabi -mcpu=cortex-m7 -mthumb -ffreestanding -Os -DTARGET_4486 -DCAP=$n -c irq.c -o "$dir/irq$n.o"
+done

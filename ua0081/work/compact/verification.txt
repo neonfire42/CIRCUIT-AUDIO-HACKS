@@ -1,0 +1,47 @@
+4486 hash, controller, peripheral handle and eleven call sites verified
+OTG vector, peripheral handle and 25 additional USB and service branches verified
+Stock descriptor dispatch, writable type field and four getter slots verified
+Speed register decoding and reset callback verified
+Class setup status and IN completion dispatch verified
+SysTick reload calculation, increment and tick getter verified
+SOF initialization, IRQ dispatch, class slot and outer SETUP verified
+Stock suspend and resume state transitions verified
+Reset conditional class cleanup and session end state verified
+Stock class initialization slot verified
+{'arm_bytes': 6244, 'arm_base': '0x8067d40', 'relocations': 65, 'dsp_extra_words': 2671, 'dsp_end_exclusive': '0x3a6f', 'state_bytes': 1784, 'remaining_flash': 92764, 'arm_sha256': '62fcf542d913e179375d52b4c50880febe74e73b9679f396c480585de5d548b9'}
+Stock unchanged, DSP and ARM offline layout verified
+2671 DSP words; 1763 instructions decoded; all 65536 PCM16 values passed
+MIDI-only extension and composite storage passthrough OK
+Unbound fallback, bound signature and four speed encodings passed
+Getter preparation, 94 mutations, 1000 repeated requests, fallback and retirement passed
+60 s: 90000 produced, 89999 consumed, 5759776 USB samples, 160 queued samples
+Restart between reads blocked stale second block
+MIDI fallback and exactly one deferred USB status passed
+Overflow, producer reset and stop passed
+Suspend pauses worker and preserves remaining shutdown deadline for 5 s
+Stock frame callback preserved, stalled stream timed out without audio IRQ
+Rollover, superseded status, 19 ms completion and 20 ms timeout passed
+1000 simulated cold reinitializations, including 500 pending stops, passed
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+Placement boundaries, unaligned literals and invalid inputs passed
+{
+  "heap_start": "0x20006a58",
+  "heap_limit": "0x20044e58",
+  "candidate": "0x20044e60",
+  "end_exclusive": "0x20045560",
+  "state_bytes": 1784,
+  "padded_bytes": 1792,
+  "report_boundary": "0x2004fe00",
+  "distance_to_report_boundary": 43168,
+  "initial_msp": "0x20050000",
+  "literal_hits": {
+    "application": [],
+    "startup_data": []
+  },
+  "reservation_verified": false
+}
+public reference {'available': 240, 'requested': 1784, 'shortfall': 1544, 'reservation_verified': False}

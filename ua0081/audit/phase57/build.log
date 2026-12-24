@@ -1,0 +1,8 @@
+Verified all 27 stock redirects and the wider DSP program in memory.
+Diagnostic payload 324 bytes. In-memory update round trip OK. 4838e0e9d292c64079b5b43ff19d22e9f338efc2753c86c0b0ba927544012b2e
+Official 4486 verified. Both SysEx encoders agree byte for byte.
+In-memory A79 SysEx round trip passed (12660 messages).
+45684 ARM bytes, 120 relocations, 3872 DSP words
+8600 RAM bytes, 35144 bytes between heap ceiling and MSP
+Checkpoint targets and stack shims verified.
+4486 cursor and mixer signatures matched. Channel order and source still unconfirmed.

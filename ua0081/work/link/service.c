@@ -1,0 +1,70 @@
+/* Only invoke from the serialized DSP service while its semaphore is held.
+   No ARM hooks installed. No DSP routine may run inside a USB critical section. */
+#include "feed.c"
+enum { BOOT, WAIT_IDLE, PAUSED, STREAM, STOPPED };
+enum { RUN_ADDR=0x3d89, IDLE_ADDR=0x3d8a };
+typedef struct {
+ Feed feed;
+ unsigned phase,epoch,waits,late;
+ int (*command)(void*,unsigned,unsigned);
+} Worker;
+static int stop_producer(Worker *s){
+ s->phase=WAIT_IDLE;s->waits=0;
+ if(s->command(s->feed.ctx,RUN_ADDR,0))return 0;
+ s->phase=STOPPED;return -1;
+}
+int service(Worker *s){
+ Feed *f=&s->feed;
+ if(s->phase==STOPPED)return -1;
+ if(s->phase==BOOT)return stop_producer(s);
+ if(s->phase==WAIT_IDLE){
+   uint32_t value;
+   if(!f->read24(f->ctx,IDLE_ADDR,&value)||value>1||++s->waits>16){
+      s->phase=STOPPED;return -1;
+   }
+   if(!value)return 0;
+   s->phase=PAUSED;f->slot=f->halt=0;
+ }
+ f->lock(f->ctx);
+ unsigned epoch=f->engine->ep.g.a.board.ctl.epoch[0];
+ int active=active_capture(f);
+ f->unlock(f->ctx);
+ if(s->phase==PAUSED){
+   if(!active)return 0;
+   s->epoch=epoch;
+   if(!s->command(f->ctx,RUN_ADDR,1)){stop_producer(s);return -1;}
+   s->phase=STREAM;return 0;
+ }
+ if(!active||s->epoch!=epoch)return stop_producer(s);
+ int done=0;
+ while(done<2){
+   int result=feed_bound(f,s->epoch,1);
+   if(result<0){s->late++;stop_producer(s);return -1;}
+   if(!result)break;
+   done++;
+ }
+ return done;
+}
+#ifdef TARGET_4486
+/* The stock transfer functions have no reliable error status. These wrappers
+   check address and alignment, not physical delivery. */
+static int stock_read(void *ctx,unsigned address,uint32_t *v){
+ (void)ctx;
+ if(address<0x3d82||address>0x3e7a)return 0;
+ typedef uint32_t (*Read)(unsigned,unsigned);
+ *v=((Read)0x08029345u)(0,address)>>8;
+ return 1;
+}
+static int stock_command(void *ctx,unsigned address,unsigned value){
+ (void)ctx;
+ if(!(address==RUN_ADDR&&value<=1)&&!(address>=0x3d83&&address<=0x3d86&&value==0))return 0;
+ typedef void (*Write)(unsigned,unsigned,unsigned);
+ ((Write)0x080292f9u)(0,value<<8,address);
+ return 1;
+}
+static int stock_ack(void *ctx,unsigned address){return stock_command(ctx,address,0);}
+void attach_worker(Worker *s,Engine *e,void *context,void (*enter)(void*),void (*leave)(void*)){
+ s->feed.engine=e;s->feed.ctx=context;s->feed.lock=enter;s->feed.unlock=leave;
+ s->feed.read24=stock_read;s->feed.ack=stock_ack;s->command=stock_command;
+}
+#endif

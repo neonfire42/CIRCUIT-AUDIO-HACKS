@@ -1,0 +1,43 @@
+4486 hash, controller, peripheral handle and eleven call sites verified
+OTG vector, peripheral handle and 25 additional USB and service branches verified
+{'arm_bytes': 6524, 'arm_base': '0x8067d40', 'relocations': 39, 'dsp_extra_words': 2671, 'dsp_end_exclusive': '0x3a6f', 'state_bytes': 4140, 'remaining_flash': 92484, 'arm_sha256': '8a17941fafbf392febabdcee198a39ae013b2eae2abe7e4fc639f77624f1e5e9'}
+Stock unchanged, DSP and ARM offline layout verified
+MIDI-only extension and composite storage passthrough OK
+2-channel capture / stereo return: 1000 lifecycle tests passed
+2 channels: 992 words, 4001 mock transfers, 3640 bytes board state OK
+2 channels, 5759712 capture and 5759744 playback samples checked; stale IRQ, malformed OUT, failure cleanup OK
+No-poll cancellation and failure lockout passed
+2 channels: 1000 untagged shutdown cycles, timeout and rollover passed
+CAP=2 4486: configuration ownership, status suppression, setup preemption passed
+Register model: 1000 cancellations, shared queue, timeout, foreign pause and reset checks passed
+8-channel capture / stereo return: 1000 lifecycle tests passed
+8 channels: 1008 words, 4001 mock transfers, 8840 bytes board state OK
+8 channels, 23038848 capture and 5759744 playback samples checked; stale IRQ, malformed OUT, failure cleanup OK
+No-poll cancellation and failure lockout passed
+8 channels: 1000 untagged shutdown cycles, timeout and rollover passed
+CAP=8 4486: configuration ownership, status suppression, setup preemption passed
+Register model: 1000 cancellations, shared queue, timeout, foreign pause and reset checks passed
+2671 DSP words; 1763 instructions decoded; all 65536 PCM16 values passed
+90000 blocks; 5759712 PCM samples checked, 288 queued
+Mid-read failure, stream replacement, uncertain ACK and DSP overrun passed
+3750000 Hz; wire us 588.8 overhead budget per op us 1.692753623188406
+1.0 us extra per operation: 0 missed blocks of 90000
+2.0 us extra per operation: 2097 missed blocks of 90000
+5.0 us extra per operation: 16881 missed blocks of 90000
+10.0 us extra per operation: 32886 missed blocks of 90000
+12.0 us extra per operation: 37472 missed blocks of 90000
+15000000 Hz; wire us 147.2 overhead budget per op us 11.292753623188407
+1.0 us extra per operation: 0 missed blocks of 90000
+2.0 us extra per operation: 0 missed blocks of 90000
+5.0 us extra per operation: 0 missed blocks of 90000
+10.0 us extra per operation: 0 missed blocks of 90000
+12.0 us extra per operation: 4411 missed blocks of 90000
+60 s: 90000 produced, 89999 consumed, 5759616 USB samples, 320 queued samples
+Restart between reads blocked stale second block
+Overflow, producer reset and stop passed
+...
+----------------------------------------------------------------------
+Ran 3 tests in 0.000s
+
+OK
+public reference {'available': 240, 'requested': 4140, 'shortfall': 3900, 'reservation_verified': False}

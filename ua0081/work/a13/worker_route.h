@@ -1,0 +1,116 @@
+/* The stock main loop owns the DSP semaphore across this call. Do not
+   acquire it recursively. Caller overwrites r0 immediately after return. */
+typedef void (*DspLoad)(unsigned);
+typedef void (*DspPass)(void);
+/* Only replace the primary program transfer. Keep the original table
+   intact for unbound starts, alternate loads and recovery. */
+uintptr_t select_program(State *s,uintptr_t original,unsigned channel,uintptr_t staged){
+ if(!s||channel!=0||original!=0x080101f0u||s->e.ep.g.a.board.failed||
+    !staged||(staged&3))return original;
+ return staged;
+}
+void route_load(State *s,unsigned selector,DspLoad stock){
+ if(s){
+   s->main_loaded=0;s->w.spi_mode=0;
+   Feed *f=&s->w.feed;
+   if(f->engine==&s->e&&f->lock&&f->unlock){
+     f->lock(f->ctx);
+     Control *ctl=&s->e.ep.g.a.board.ctl;
+     if(ctl->dev.rec){
+       ctl->epoch[0]++;
+       set_alt(&ctl->dev,3,1);
+     }
+     f->unlock(f->ctx);
+   }
+ }
+ stock(selector);
+ if(!s)return;
+ s->w.phase=BOOT;s->w.probe=0;s->w.last_service_ms=0;
+ s->w.feed.halt=s->w.feed.overrun_seen=0;
+ s->w.feed.slot=0;
+ s->w.waits=0;
+ if(selector!=0)s->main_loaded=0;
+}
+/* Stock loader selects BR=0, CPOL=CPHA=1 and enables SPI after load.
+   Never alter its clock or access the peripheral from a MIDI callback. */
+int capture_bus_ready(State *s,uint32_t cr1){
+ s->w.spi_mode=(uint8_t)(cr1&127u);
+ return (cr1&127u)==0x47u;
+}
+/* Check 272 words twice over 68 passes. Zeroes are a necessary
+   condition here, not proof of exclusive DSP memory ownership. */
+static int probe_conflict(Worker *w){
+ w->probe=127;
+ w->phase=STOPPED;
+ return 0;
+}
+int probe_capture(Worker *w){
+ Feed *f=&w->feed;
+ if(w->probe==68)return 1;
+ if(w->probe>68)return 0;
+ f->lock(f->ctx);
+ int live=active_capture(f);
+ unsigned epoch=f->engine->ep.g.a.board.ctl.epoch[0];
+ f->unlock(f->ctx);
+ if(!live||w->epoch!=epoch){w->probe=0;w->epoch=epoch;return 0;}
+ unsigned addr=0x3d80+(w->probe%34)*8;
+ for(unsigned i=0;i<8;i++){
+   uint32_t v;
+   if(!f->read24(f->ctx,addr+i,&v)||v)return probe_conflict(w);
+ }
+ if(w->probe==67){
+   uint32_t command, idle;
+   if(!f->read24(f->ctx,RUN_ADDR,&command)||command||
+      !f->read24(f->ctx,IDLE_ADDR,&idle)||idle)return probe_conflict(w);
+ }
+ f->lock(f->ctx);
+ live=active_capture(f)&&epoch==f->engine->ep.g.a.board.ctl.epoch[0];
+ w->probe=live?w->probe+1:0;
+ f->unlock(f->ctx);
+ return w->probe==68;
+}
+static inline void measure_service_gap(Worker *w,unsigned now,int running){
+ if(!running){w->last_service_ms=0;return;}
+ if(w->last_service_ms){
+   unsigned gap=now-w->last_service_ms;
+   if(gap>w->max_service_gap_ms)w->max_service_gap_ms=gap;
+ }
+ w->last_service_ms=now;
+}
+int route_worker(State *s,DspPass stock){
+ stock();
+ if(!s||!s->main_loaded||s->w.feed.engine!=&s->e)return 0;
+ Worker *w=&s->w;
+ if(!w->feed.lock||!w->feed.unlock||!w->feed.read24||
+    !w->command||!w->feed.ack)return 0;
+#ifdef TARGET_4486
+ if(!capture_bus_ready(s,*(volatile const uint32_t*)0x40003800u))return 0;
+ if(!probe_capture(w))return 0;
+ measure_service_gap(w,service_time(),w->phase==STREAM&&active_capture(&w->feed));
+#endif
+ return service(w);
+}
+#ifdef TARGET_4486
+/* Non-nesting. Mask only queue and epoch accesses. Never mask SPI I/O. */
+static void usb_enter4486(void *ctx){
+ unsigned mask;
+ __asm__ volatile("mrs %0, primask\n\tcpsid i":"=r"(mask)::"memory");
+ ((State*)ctx)->saved_mask=(uint8_t)mask;
+}
+static void usb_leave4486(void *ctx){
+ unsigned mask=((State*)ctx)->saved_mask;
+ __asm__ volatile("msr primask, %0"::"r"(mask):"memory");
+}
+void transfer4486(uintptr_t original,unsigned channel){
+ State *s=bound_state();
+ uintptr_t chosen=select_program(s,original,channel,CAPTURE_SLOT);
+ ((void(*)(uintptr_t,unsigned))0x08029201u)(chosen,channel);
+ if(s&&s==bound_state())s->main_loaded=(chosen==CAPTURE_SLOT&&chosen!=original);
+}
+void loader4486(unsigned selector){
+ route_load(bound_state(),selector,(DspLoad)0x08029261u);
+}
+void worker4486(void){
+ (void)route_worker(bound_state(),(DspPass)0x08021393u);
+}
+#endif

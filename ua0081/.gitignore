@@ -1,0 +1,5 @@
+*.syx
+*.bin
+*.o
+__pycache__/
+UNSAFE-startup-preview.u24be

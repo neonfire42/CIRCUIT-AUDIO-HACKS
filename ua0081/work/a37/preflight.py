@@ -1,0 +1,23 @@
+from probe import here,TemporaryDirectory,Path,shutil,change,subprocess,sys
+import package_monitor
+with TemporaryDirectory() as tmp:
+    base=Path(tmp);w=base/'work'
+    for folder in ('a16','a17','observe','live/clock','probe'):
+        shutil.copytree(here.parent/folder,w/folder,ignore=shutil.ignore_patterns('__pycache__'))
+    shutil.copytree(here.parent.parent/'github-v1/usb-audio/template',base/'outputs/Tracks4486-Audio-A16')
+    for name in ('build.py','verify_target.py'):
+        f=w/'a17'/name
+        f.write_text(f.read_text().replace('0x40+int(str(revision),16)','0x7a').replace("f'UA{revision:04d}'","'UA0040'"))
+    change(w/'a17/verify_target.py','extra_commands=(86,)','extra_commands=(86,87)')
+    change(w/'a16/runtime.c','unsigned status4486(uint8_t *p,unsigned command){',(here/'preflight.h').read_text()+'\nunsigned status4486(uint8_t *p,unsigned command){\n if(command==87)return dma_snapshot(p);')
+    subprocess.run([sys.executable,'-B',str(w/'a17/build.py'),'--direct36'],cwd=base,check=True)
+    src=base/'outputs/Tracks4486-Audio-A36'
+    script=(here/'package_monitor.py').read_text().replace('UA0039','UA0040').replace('23 79','23 7A').replace('0x79','0x7a').replace("'78','79'","'78','79','7a'").replace("v==='79'","v==='7a'").replace('Circuit-Input-Monitor','Circuit-DMA-Check').replace('InputMonitor','DMACheck').replace('Input Monitor','DMA Check')
+    script=script[:script.index('    page=out.read_text()')]+'''    page=out.read_text().replace('1.0.0-rc.2','DMA Check').replace('Stereo recording','Experimental read-only DMA status with stereo recording')
+    page=page.replace('function readDiagnostic(', (here/'preflight.js').read_text()+'\\nfunction readDiagnostic(')
+    page=page.replace('log(await readDiagnostic(85,', "log(await readDiagnostic(87,decodeDma,'DMA settings')); log(await readDiagnostic(85,")
+    page=page.replace('Read audio status and DSP timing','Read DMA settings and audio status')
+    page=page.replace('Computer playback into the unit is not included.', 'Click Read DMA settings and audio status, then save the log. This build does not start DMA audio transfers.')
+'''+script[script.index('    out.write_text(page)'):]
+    exec(script)
+    package(src)

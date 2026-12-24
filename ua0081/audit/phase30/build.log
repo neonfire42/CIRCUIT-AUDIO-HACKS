@@ -1,0 +1,7 @@
+P:0274 -> JSR P:2a60
+P:023c -> JSR P:3200
+P:0044 -> JSR P:34d7
+P:010f -> JSR P:38e5
+Startup shim P:38e5, 155 words; clears 74 X words; total 14720; remaining 1664
+SHA256 1fd31ddd3407580a2e7409290febbd490e00eb2bb7ad0c167ae749e300a12206
+OFFLINE ONLY: assumes session RAM and scratch accessible before peripheral initialization; no hardware or independent instruction validation.

@@ -1,0 +1,30 @@
+Traceback (most recent call last):
+  File "/tmp/tmpbztzqjrs/work/a17/build.py", line 254, in <module>
+    main()
+    ~~~~^^
+  File "/tmp/tmpbztzqjrs/work/a17/build.py", line 203, in main
+    packet,image,unpack=assemble_verified(low_overhead=opts.low_overhead,spi_diagnostic=opts.spi_diagnostic,
+                        ~~~~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                          fence_recheck=opts.fence_recheck,progress_timeout=opts.progress_timeout,
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+                                          burst_probe=opts.burst_probe,stream_burst=opts.stream_burst,catchup=opts.catchup,lean=opts.lean,yielding=opts.yielding,short_reply=opts.short_reply,direct36=opts.direct36,margin35=opts.margin35,reserve34=opts.reserve34,priority33=opts.priority33,yield32=opts.yield32,ready31=opts.ready31,paced=opts.paced,guarded=opts.guarded,fifo=opts.fifo,split=opts.split)
+                                          ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpbztzqjrs/work/a17/verify_target.py", line 94, in assemble_verified
+    code,symbols,relocations=link(obj.read_bytes(),arm)
+                             ~~~~^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpbztzqjrs/work/a16/arm_layout.py", line 19, in link
+    require(names[i] in ('.text','.rodata') and s[1]==1)
+    ~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/tmp/tmpbztzqjrs/work/a16/arm_layout.py", line 5, in require
+    if not v:raise ValueError('invalid layout, relocation or source')
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+ValueError: invalid layout, relocation or source
+4486 cursor and mixer signatures matched. Channel order and source still unconfirmed.
+Traceback (most recent call last):
+  File "/mnt/data/new-chat-3/work/a37/build_workload_baseline.py", line 22, in <module>
+    subprocess.run([sys.executable,'-B',str(w/'a17/build.py'),'--direct36'],cwd=base,check=True)
+    ~~~~~~~~~~~~~~^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/usr/lib/python3.13/subprocess.py", line 577, in run
+    raise CalledProcessError(retcode, process.args,
+                             output=stdout, stderr=stderr)
+subprocess.CalledProcessError: Command '['/opt/pyvenv/bin/python', '-B', '/tmp/tmpbztzqjrs/work/a17/build.py', '--direct36']' returned non-zero exit status 1.

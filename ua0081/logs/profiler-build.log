@@ -1,0 +1,12 @@
+Verified all 22 stock redirects and the wider DSP program in memory.
+Diagnostic payload 316 bytes. In-memory update round trip OK. 27a23af96d68d70c85ac851dd9316405f81b436d5c47fa5e4a94821b837cb2a7
+Official 4486 verified. Both SysEx encoders agree byte for byte.
+In-memory A36 SysEx round trip passed (12326 messages).
+38588 ARM bytes, 97 relocations, 2679 DSP words
+8544 RAM bytes, 36240 bytes between heap ceiling and MSP
+Checkpoint targets and stack shims verified.
+Installer checks passed in memory.
+/tmp/tmpc53lxcdv/outputs/Tracks4486-Audio-A36/Tracks4486-Audio-A36-EXPERIMENTAL.syx abe149ff8e021553c97932170f6e39d72597022b676bb5bd739fcbb73dad25e6 12326
+Exact image, input rejection, output rejection and flash lock passed
+4486 cursor and mixer signatures matched. Channel order and source still unconfirmed.
+abe149ff8e021553c97932170f6e39d72597022b676bb5bd739fcbb73dad25e6 12326
